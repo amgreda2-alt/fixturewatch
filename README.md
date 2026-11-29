@@ -2,7 +2,7 @@
 
 ## What FixtureWatch does
 
-FixtureWatch is a football dashboard for supporters who want to keep track of the teams they follow. It shows scheduled matches, kickoff times in Madrid time, and scores for completed games. Sign in as a supporter, follow a team, and open the **Following** filter to see matches involving that team. You can also filter by scheduled matches or results.
+FixtureWatch is a football dashboard for supporters who want to keep track of the teams they follow. It shows scheduled matches, kickoff times in UTC+1 time, and scores for completed games. Sign in as a supporter, follow a team, and open the **Following** filter to see matches involving that team. You can also filter by scheduled matches or results.
 
 The demo uses fictional match data and works without an API key. An optional import pulls Premier League matches from football-data.org. When the same match is imported again, FixtureWatch updates the existing record using the provider’s match ID. If the import fails, the dashboard still shows the last successfully saved data and its sync time.
 
