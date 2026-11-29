@@ -1,0 +1,5 @@
+{"matches":[
+{"id":101,"utcDate":"2026-02-07T15:00:00Z","status":"FINISHED","homeTeam":{"id":1,"name":"Northbridge FC"},"awayTeam":{"id":2,"name":"Port Albion"},"score":{"fullTime":{"home":2,"away":1}}},
+{"id":102,"utcDate":"2026-02-14T17:30:00Z","status":"TIMED","homeTeam":{"id":3,"name":"Eastfield Athletic"},"awayTeam":{"id":1,"name":"Northbridge FC"},"score":{"fullTime":{"home":null,"away":null}}},
+{"id":103,"utcDate":"2026-02-15T14:00:00Z","status":"TIMED","homeTeam":{"id":2,"name":"Port Albion"},"awayTeam":{"id":3,"name":"Eastfield Athletic"},"score":{"fullTime":{"home":null,"away":null}}}
+]}
