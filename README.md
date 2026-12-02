@@ -1,34 +1,43 @@
 # FixtureWatch
 
-## What FixtureWatch does
-
-FixtureWatch is a football dashboard for supporters who want to keep track of the teams they follow. It shows scheduled matches, kickoff times in UTC+1 time, and scores for completed games. Sign in as a supporter, follow a team, and open the **Following** filter to see matches involving that team. You can also filter by scheduled matches or results.
-
-The demo uses fictional match data and works without an API key. An optional import pulls Premier League matches from football-data.org. When the same match is imported again, FixtureWatch updates the existing record using the provider’s match ID. If the import fails, the dashboard still shows the last successfully saved data and its sync time.
-
-Football fixtures and results.
+FixtureWatch is a football dashboard for keeping track of the clubs you follow. You can check kickoff times in Madrid time, browse results, and filter the match list to your followed clubs.
 
 ## Run locally
 
-Use Node.js 24 or newer. No npm dependencies are required.
+Use Node.js 24 LTS or newer. There are no npm dependencies.
 
 ```sh
 npm start
+```
+
+Open [FixtureWatch on localhost](http://127.0.0.1:3000/fixturewatch) and sign in as the sample supporter with the password `local-demo`. Follow Northbridge FC, then select **Following** to see its fixtures and results. The sample clubs and matches are fictional. The demo binds to loopback and saves data in SQLite under `data/`.
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `src/` | HTTP server, match imports, dashboard views, and sample fixtures |
+| `public/` | Dashboard stylesheet |
+| `test/` | HTTP workflow and SQLite import tests |
+| `.github/workflows/` | GitHub Actions test workflow |
+| `.env.example` | Local settings and placeholders for optional configuration |
+| `package.json` | Node.js requirement and commands |
+
+## Run the tests
+
+```sh
 npm test
 ```
 
-Open [localhost:3000/fixturewatch](http://127.0.0.1:3000/fixturewatch). Demo accounts: supporter. Password: `local-demo`. The demo binds to loopback and stores fictional data in a local SQLite database.
+The tests cover following a club, filtering results, importing the same match twice, and rolling back a malformed import. GitHub Actions runs the suite on pushes and pull requests.
 
-## Demo
+## Optional Premier League import
 
-Follow Northbridge FC and open the Following filter. Refresh the sample feed and confirm that matches appear once.
+Copy `.env.example` to `.env`, set `DATA_DIR=./data/live`, and fill in `FOOTBALL_DATA_TOKEN` with your own football-data.org token. Then run:
 
-## Architecture
+```sh
+node --env-file=.env src/server.js sync-fixtures
+node --env-file=.env src/server.js
+```
 
-`server.js` handles HTTP and sessions, `fixturewatch.js` defines the schema and app behavior, `ui.js` renders the forms, and `workflow.test.js` exercises the main workflow.
-
-Matches point to home and away teams. Follows use a unique supporter/team pair. Imports upsert provider IDs and update the sync timestamp in the same transaction.
-
-Saving a local cache keeps results visible during an outage. The timestamp tells the user how fresh the cached data is.
-
-For the optional live feed, set `FOOTBALL_DATA_TOKEN` and run `DATA_DIR=./data/live node server.js sync-fixtures`. Start the app with the same data directory and token. The default sample feed needs no key.
+Use a separate data directory because demo and live match IDs belong to different sources. Imports update matches by provider ID, and failed imports leave the last successful data and sync time available.

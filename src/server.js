@@ -4,14 +4,14 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-import { card, field, form, grid, esc, Problem, requireThat } from './ui.js';
+import { card, field, form, esc, Problem, requireThat } from './ui.js';
 
 
 import * as fixturewatch from './fixturewatch.js';
 
 
 const apps = new Map(Object.entries({fixturewatch}));
-const css = readFileSync(new URL('./style.css',import.meta.url));
+const css = readFileSync(new URL('../public/styles.css', import.meta.url));
 const random = () => randomBytes(32).toString('hex');
 const digest = value => createHash('sha256').update(value).digest();
 const equal = (a,b) => timingSafeEqual(digest(a),digest(b));
@@ -39,9 +39,10 @@ export function openDatabase(key, directory) {
 
 function page(title, body, nav) {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${esc(title)} · DAW portfolio</title><link rel="stylesheet" href="/style.css">
-  <body><header><a href="/">DAW Portfolio</a><nav aria-label="Account">${nav}</nav></header>
-  <main><h1>${esc(title)}</h1>${body}</main></body></html>`;
+  <title>${esc(title)} · Football dashboard</title><link rel="stylesheet" href="/style.css">
+  <body><a class="skip" href="#main">Skip to content</a>
+  <header class="topbar"><div class="shell header-inner"><a class="brand" href="/fixturewatch"><span aria-hidden="true">FW</span>FixtureWatch</a><nav aria-label="Account">${nav}</nav></div></header>
+  <main class="shell" id="main"><h1>${esc(title)}</h1>${body}</main></body></html>`;
 }
 async function readForm(request) {
   requireThat(request.headers['content-type']?.split(';')[0] === 'application/x-www-form-urlencoded',
@@ -78,7 +79,7 @@ export function createPortfolio({directory='data', secure=false, demo=true}={}) 
         'Content-Security-Policy':"default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
       response.end(body);
     };
-    let sid = request.headers.cookie?.match(/(?:^|;\s*)portfolio_sid=([0-9a-f]{64})(?:;|$)/)?.[1];
+    let sid = request.headers.cookie?.match(/(?:^|;\s*)fixturewatch_sid=([0-9a-f]{64})(?:;|$)/)?.[1];
     let session = sessions.get(sid);
     if (session?.expires <= Date.now()) {
       sessions.delete(sid);
@@ -91,25 +92,25 @@ export function createPortfolio({directory='data', secure=false, demo=true}={}) 
       sid = random();
       session = {token:random(),roles,expires:Date.now()+expiry};
       sessions.set(sid,session);
-      response.setHeader('Set-Cookie',`portfolio_sid=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${expiry/1000}${secure ? '; Secure' : ''}`);
+      response.setHeader('Set-Cookie',`fixturewatch_sid=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${expiry/1000}${secure ? '; Secure' : ''}`);
     }
     function render(message='',status=200, includeApp=true) {
       const notice = message ? `<p role="status" class="notice">${esc(message)}</p>` : '';
       const role = session?.roles[key];
-      const login = app.roles.map(account => card(account,form(session.token,'login',
+      const login = app.roles.map(account => card('Supporter sign-in',form(session.token,'login',
         `<input type="hidden" name="role" value="${account}">`+field('password','Password','password'),'Sign in')));
       const body = role
         ? (includeApp ? app.view(db,role,session.token,url.searchParams) : `<p><a href="${appPath(key)}">Return to dashboard</a></p>`)
-        : (demo ? '<p>Use <code>local-demo</code> for a sample account.</p>' : '') + grid(...login);
+        : (demo ? '<p>Use <code>local-demo</code> for a sample account.</p>' : '') + `<div class="login">${login.join('')}</div>`;
       const nav = role ? `<span>${esc(role)}</span>${form(session.token,'logout','','Sign out')}` : '';
-      send(status,page(app.title,`<p class="muted">${esc(app.pitch)}</p>`+notice+body,nav));
+      send(status,page(role ? 'Fixtures and results' : app.title,`<p class="muted">${esc(app.pitch)}</p>`+notice+body,nav));
     }
     try {
       if (request.method === 'GET' && url.pathname === '/style.css') return send(200,css,'text/css; charset=utf-8');
-      if (request.method === 'GET' && url.pathname === '/') return send(200,page('DAW Portfolio',grid(
-        ...[...apps].map(([path,item])=>card(item.title,
-          `<p>${esc(item.pitch)}</p><a href="${appPath(path)}">Open dashboard</a>`))), ''));
-      if (!app) return send(404,page('Page not found','<a href="/">Back to portfolio</a>',''));
+      if (request.method === 'GET' && url.pathname === '/') {
+        return response.writeHead(302, { Location: '/fixturewatch' }).end();
+      }
+      if (!app) return send(404,page('Page not found','<a href="/">Back to FixtureWatch</a>',''));
       if (!session && request.method === 'GET') freshSession();
       if (request.method === 'GET') {
         const notice = session.notice;

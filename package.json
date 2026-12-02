@@ -1,1 +1,12 @@
-{"name":"fixturewatch","private":true,"engines":{"node":">=24"},"type":"module","scripts":{"start":"node server.js","test":"node --test"}}
+{
+  "name": "fixturewatch",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}

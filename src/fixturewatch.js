@@ -84,7 +84,13 @@ export async function act(db, role, data) {
   return 'Team unfollowed.';
 }
 export function view(db, role, token, query) {
-  const active = query.get('show');
+  const filters = [['all', 'All matches'], ['following', 'Following'], ['upcoming', 'Scheduled'], ['results', 'Results']];
+  const requested = query.get('show');
+  const active = filters.some(([key]) => key === requested) ? requested : 'all';
+  const filterNav = filters.map(([key, label]) =>
+    `<a href="?show=${key}"${active === key ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const statuses = { FINISHED: 'Full time', TIMED: 'Scheduled', SCHEDULED: 'Scheduled',
+    IN_PLAY: 'In play', PAUSED: 'Half time', POSTPONED: 'Postponed', CANCELLED: 'Cancelled' };
   const state = db.prepare('SELECT * FROM sync_state').get();
   const teams = db.prepare(`SELECT teams.*, follows.team followed FROM teams
     LEFT JOIN follows ON teams.id=follows.team AND follows.supporter=? ORDER BY name`).all(role);
@@ -95,12 +101,11 @@ export function view(db, role, token, query) {
     ORDER BY CASE WHEN status='FINISHED' THEN starts END DESC, starts LIMIT 80`)
     .all(Number(active==='following'),role,Number(active==='results'),Number(active==='upcoming'));
   const time = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Madrid'});
-  return grid(card('Fixtures and results', `<p><a href="?show=all">All</a> · <a href="?show=following">Following</a>
-    · <a href="?show=upcoming">Scheduled</a> · <a href="?show=results">Results</a></p>`
+  return grid(card('Matches', `<nav class="filters" aria-label="Filter matches">${filterNav}</nav>`
     + (matches.map(m => row(`<strong>${esc(m.home_name)} vs ${esc(m.away_name)}</strong>
-       <br><small>${esc(time.format(new Date(m.starts)))} · ${esc(m.status)}</small>`,
+       <br><small>${esc(time.format(new Date(m.starts)))} · ${esc(statuses[m.status] ?? m.status)}</small>`,
        m.home_score !== null && m.away_score !== null ? `<span class="pill">${m.home_score}–${m.away_score}</span>` : '')).join('') || empty)),
-    card('Data source', state ? `<p>${esc(state.source)} feed · synced ${esc(time.format(new Date(state.last_sync)))} Madrid time</p>`
+    card('Data source', state ? `<p>${esc(state.source === 'sample' ? 'Sample' : 'Premier League')} feed · synced ${esc(time.format(new Date(state.last_sync)))} Madrid time</p>`
       + (!process.env.FOOTBALL_DATA_TOKEN ? form(token,'sync','','Refresh sample feed') : '') : '<p>No imports yet.</p>')
     + card('Teams', teams.map(t => row(esc(t.name),form(token,t.followed ? 'unfollow' : 'follow',
       hidden('id',t.id),t.followed ? 'Unfollow' : 'Follow'))).join('') || empty));

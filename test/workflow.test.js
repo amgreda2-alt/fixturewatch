@@ -4,15 +4,17 @@ import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createPortfolio, openDatabase } from './server.js';
-import { importMatches } from './fixturewatch.js';
+import { createPortfolio, openDatabase } from '../src/server.js';
+import { importMatches } from '../src/fixturewatch.js';
 
 async function sandbox(t) {
   const directory = mkdtempSync(join(tmpdir(),'daw-'));
+  const extraDatabases = [];
   const server = createPortfolio({directory}).listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(async () => {
     await new Promise(resolve => server.close(resolve));
+    for (const db of extraDatabases) db.close();
     rmSync(directory,{recursive:true,force:true});
   });
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -37,14 +39,17 @@ async function sandbox(t) {
       return (await request(path)).body;
     }};
   }
-  return {client,directory};
+  return {client, database() {
+    const db = openDatabase('fixturewatch', directory);
+    extraDatabases.push(db);
+    return db;
+  }};
 }
 
 test('fixture sync updates provider IDs and rolls back a malformed batch',async t => {
-  const {client,directory} = await sandbox(t);
-  const db = openDatabase('fixturewatch',directory);
-  t.after(()=>db.close());
-  const sample = JSON.parse(readFileSync(new URL('./matches.json',import.meta.url)));
+  const {client,database} = await sandbox(t);
+  const db = database();
+  const sample = JSON.parse(readFileSync(new URL('../src/matches.json',import.meta.url)));
   const match = sample.matches[0];
   match.utcDate = '2026-02-08T20:00:00Z';
   importMatches(db,sample,'sample');
@@ -61,4 +66,16 @@ test('fixture sync updates provider IDs and rolls back a malformed batch',async 
   const page = await user.get('/fixturewatch?show=following');
   assert.match(page.body,/Northbridge FC vs Port Albion/);
   assert.doesNotMatch(page.body,/Port Albion vs Eastfield Athletic/);
+});
+
+test('dashboard identifies the active filter and serves its stylesheet', async t => {
+  const {client} = await sandbox(t);
+  const supporter = client();
+  assert.equal((await supporter.get('/')).status, 302);
+  assert.equal((await supporter.get('/style.css')).status, 200);
+  await supporter.login('/fixturewatch', 'supporter');
+  const results = await supporter.get('/fixturewatch?show=results');
+  assert.match(results.body, /href="\?show=results" aria-current="page"/);
+  assert.match(results.body, /Northbridge FC vs Port Albion/);
+  assert.doesNotMatch(results.body, /Port Albion vs Eastfield Athletic/);
 });

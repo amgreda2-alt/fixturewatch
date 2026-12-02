@@ -5,7 +5,7 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
 export const card = (title, content) => `<section class="card"><h2>${esc(title)}</h2>${content}</section>`;
 export const row = (label, action = '') => `<div class="row"><div>${label}</div>${action}</div>`;
 export const field = (name, label, type = 'text', value = '') =>
-  `<label>${esc(label)}<input name="${name}" type="${type}" value="${esc(value)}" maxlength="160" required></label>`;
+  `<label>${esc(label)}<input name="${name}" type="${type}" value="${esc(value)}" maxlength="160"${type === 'password' ? ' autocomplete="current-password"' : ''} required></label>`;
 export const select = (name, label, options) =>
   `<label>${esc(label)}<select name="${name}" required>${options.map(([id, title]) =>
     `<option value="${esc(id)}">${esc(title)}</option>`).join('')}</select></label>`;
